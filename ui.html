@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ytwrap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='6' width='32' height='20' rx='2' fill='%23262b38'/%3E%3Ccircle cx='10' cy='16' r='5' fill='%23dfe5ea'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23dfe5ea'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --sleeve: #dfe5ea;      /* page: the cool grey of a blank-tape sleeve */
+  --card: #f7f9fa;
+  --ink: #1f2532;
+  --soft: #566072;
+  --line: #b4bfca;
+  --shell: #262b38;       /* the cassette itself */
+  --shell-line: #3d4456;
+  --label: #f7f9fa;
+  --action: #2440a8;
+  --action-ink: #ffffff;
+  --video: #0c8a86;       /* spine stripes */
+  --audio: #d99a1c;
+  --bad: #b3261e;
+  --body: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", "Noto Sans", Ubuntu, system-ui, sans-serif;
+  --tight: "Avenir Next Condensed", Bahnschrift, "Roboto Condensed", "Noto Sans Condensed", "Ubuntu Condensed", "DejaVu Sans Condensed", var(--body);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sleeve: #2b3240; --card: #353d4d; --ink: #e8edf2; --soft: #aab5c4; --line: #566176;
+    --shell: #171b25; --shell-line: #465067; --label: #dfe5ea; --action: #a9bbff; --action-ink: #17204a;
+    --bad: #ffb0a8;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sleeve); color: var(--ink); font: 16px/1.5 var(--body); }
+main { max-width: 780px; margin: 0 auto; padding: 28px 20px 64px; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+
+header { display: flex; align-items: baseline; gap: 18px; margin-bottom: 20px; }
+h1 { font: 600 26px/1.2 var(--tight); margin: 0 auto 0 0; }
+.plain { background: none; border: 0; padding: 4px 0; color: var(--soft); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.plain:hover { color: var(--ink); }
+
+.notice { border-left: 6px solid var(--audio); background: var(--card); padding: 14px 18px; margin-bottom: 20px; }
+.notice p { margin: 0 0 8px; }
+.notice ul { margin: 0 0 12px; padding-left: 20px; }
+.notice code { background: var(--sleeve); padding: 1px 6px; }
+.bar { height: 8px; background: var(--sleeve); margin: 6px 0; }
+.bar i { display: block; height: 100%; width: 0; background: var(--video); }
+
+label, legend { font-size: 14px; color: var(--soft); }
+#urls {
+  display: block; width: 100%; min-height: 84px; margin: 4px 0 18px; padding: 14px 16px; resize: vertical;
+  font-size: 18px; background: var(--card); border: 2px solid var(--ink); border-radius: 3px;
+}
+#urls::placeholder { color: var(--soft); }
+.row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: end; margin-bottom: 16px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 3px; margin-top: 4px; background: var(--card); }
+.pair label { position: relative; text-align: center; color: var(--ink); font-size: 16px; line-height: 24px; padding: 8px; cursor: pointer; }
+.pair input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pair label:has(:checked) { background: var(--shell); color: #f7f9fa; }
+.pair label:has(:focus-visible) { outline: 3px solid var(--action); outline-offset: 2px; }
+select, input[type=text] { display: block; width: 100%; height: 42px; margin-top: 4px; padding: 0 12px; background: var(--card); border: 1px solid var(--line); border-radius: 3px; }
+details { margin-bottom: 20px; }
+summary { cursor: pointer; color: var(--soft); font-size: 14px; width: fit-content; margin-bottom: 12px; }
+.check { display: flex; gap: 10px; align-items: center; color: var(--ink); font-size: 16px; min-height: 32px; }
+.check input { width: 18px; height: 18px; accent-color: var(--action); margin: 0; }
+.wide { margin-bottom: 16px; }
+.go { background: var(--action); color: var(--action-ink); border: 0; border-radius: 3px; padding: 12px 26px; font-weight: 600; font-size: 17px; }
+.go:disabled { opacity: .5; cursor: default; }
+.problem { color: var(--bad); margin: 12px 0 0; }
+
+/* A download is a cassette: tape winds from the left reel to the right one. */
+#tapes { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: 10px; }
+.tape { display: grid; grid-template-columns: 8px 132px minmax(0, 1fr); background: var(--shell); color: #f7f9fa; border: 1px solid var(--shell-line); border-radius: 3px; overflow: hidden; }
+.stripe { background: var(--video); grid-row: 1 / span 2; }
+.tape.sound .stripe { background: var(--audio); }
+.window { padding: 10px 4px 10px 12px; }
+.window svg { display: block; width: 100%; }
+.window .glass { fill: #10131a; stroke: var(--shell-line); }
+.window .wound { fill: #6b5a4e; }
+.window .hub { fill: #dfe5ea; }
+.window .tooth { fill: #10131a; }
+.running .spin { animation: turn 2.4s linear infinite; }
+.spin { transform-box: fill-box; transform-origin: center; }
+@keyframes turn { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .running .spin { animation: none; } }
+.side { padding: 10px 14px 10px 10px; min-width: 0; }
+.name { background: var(--label); color: #1f2532; font: 600 18px/1.3 var(--tight); padding: 4px 10px; border-radius: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.under { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-top: 6px; font-size: 14px; color: #c3ccd8; }
+.under .status { margin-right: auto; font-variant-numeric: tabular-nums; }
+.under button { background: none; border: 0; padding: 2px 0; color: #f7f9fa; text-decoration: underline; text-underline-offset: 3px; }
+.tape :focus-visible { outline-color: #a9bbff; }
+.why { grid-column: 2 / -1; background: var(--card); color: var(--ink); padding: 10px 14px; font-size: 14px; }
+.why p { margin: 0; overflow-wrap: anywhere; }
+.why p + p { margin-top: 6px; }
+.why .err { color: var(--bad); }
+
+@media (max-width: 600px) {
+  .row { grid-template-columns: 1fr 1fr; }
+  .row fieldset { grid-column: 1 / -1; }
+  .tape { grid-template-columns: 8px 92px minmax(0, 1fr); }
+  .go { width: 100%; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ytwrap</h1>
+    <button class="plain" id="update" type="button" hidden>Update yt-dlp</button>
+    <button class="plain" id="quit" type="button">Quit</button>
+  </header>
+
+  <section class="notice" id="setup" aria-live="polite" hidden></section>
+
+  <form id="form">
+    <label for="urls">Links, one per line</label>
+    <textarea id="urls" placeholder="https://" spellcheck="false" autocomplete="off"></textarea>
+
+    <div class="row">
+      <fieldset>
+        <legend>Save as</legend>
+        <div class="pair">
+          <label><input type="radio" name="kind" value="video" checked>Video</label>
+          <label><input type="radio" name="kind" value="audio">Sound only</label>
+        </div>
+      </fieldset>
+      <div class="for-video"><label for="quality">Largest size</label>
+        <select id="quality">
+          <option value="best">Best available</option><option value="2160">4K (2160p)</option>
+          <option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p</option>
+          <option value="480">480p</option><option value="360">360p</option>
+        </select></div>
+      <div class="for-video"><label for="container">File type</label>
+        <select id="container"><option value="mp4">MP4 if possible</option><option value="mkv">MKV</option></select></div>
+      <div class="for-audio" hidden><label for="audio">File type</label>
+        <select id="audio">
+          <option value="mp3">MP3</option><option value="m4a">M4A</option><option value="opus">Opus</option>
+          <option value="wav">WAV</option><option value="best">Original, not converted</option>
+        </select></div>
+    </div>
+
+    <div class="wide"><label for="folder">Save to</label>
+      <input type="text" id="folder" spellcheck="false"></div>
+
+    <details>
+      <summary>More options</summary>
+      <div class="row">
+        <div class="for-video"><label for="subtitles">Subtitle languages</label>
+          <input type="text" id="subtitles" placeholder="en,es" spellcheck="false"></div>
+        <div><label for="cookies_from">Use sign-in from</label>
+          <select id="cookies_from"><option value="">No browser</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="playlist">Download the whole playlist</label>
+      <label class="check"><input type="checkbox" id="metadata">Add title, chapters and cover art to the file</label>
+    </details>
+
+    <button class="go" id="go">Download</button>
+    <p class="problem" id="problem" role="alert" hidden></p>
+  </form>
+
+  <ul id="tapes"></ul>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const token = location.hash.slice(1);
+const rows = new Map();
+let ended = false, lastSetup = "";
+
+function el(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+
+async function api(path, body) {
+  const options = { headers: { "X-Ytwrap-Token": token } };
+  if (body) { options.method = "POST"; options.body = JSON.stringify(body); }
+  const response = await fetch("/api/" + path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function complain(error) {
+  $("problem").hidden = !error;
+  $("problem").textContent = error ? (error instanceof TypeError ? "ytwrap is not running. Start it again." : error.message) : "";
+}
+
+async function send(path, body) {
+  try { complain(null); draw(await api(path, body)); return true; }
+  catch (error) { complain(error); return false; }
+}
+
+/* form */
+
+const kind = () => document.querySelector("input[name=kind]:checked").value;
+function showKind() {
+  document.querySelectorAll(".for-video").forEach(n => n.hidden = kind() !== "video");
+  document.querySelectorAll(".for-audio").forEach(n => n.hidden = kind() !== "audio");
+}
+document.querySelectorAll("input[name=kind]").forEach(n => n.addEventListener("change", showKind));
+
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const urls = $("urls").value.split(/\s+/).filter(Boolean);
+  const sound = kind() === "audio";
+  const ok = await send("jobs", { urls, options: {
+    folder: $("folder").value, quality: $("quality").value, container: $("container").value,
+    audio: sound ? $("audio").value : "", playlist: $("playlist").checked,
+    subtitles: $("subtitles").value.replace(/\s+/g, ""), metadata: $("metadata").checked,
+    cookies_from: $("cookies_from").value } });
+  if (ok) $("urls").value = "";
+});
+$("urls").addEventListener("keydown", event => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) $("form").requestSubmit();
+});
+$("update").onclick = () => send("setup", { update: true });
+$("quit").onclick = async () => {
+  if (document.querySelector(".tape.running") && !confirm("Stop the current downloads and quit?")) return;
+  ended = true;
+  try { await api("quit", {}); } catch {}
+  document.querySelector("main").replaceChildren(el("h1", { textContent: "ytwrap has stopped" }),
+    el("p", { textContent: "You can close this tab." }));
+};
+
+/* setup notice */
+
+function drawSetup(setup, tools) {
+  $("update").hidden = !tools.ytdlp || setup.busy;
+  $("update").title = tools.ytdlp ? "Installed: " + tools.ytdlp : "";
+  $("go").disabled = !tools.ytdlp;
+  const missing = tools.missing;
+  const state = JSON.stringify([setup, missing]);
+  if (state === lastSetup) return;
+  lastSetup = state;
+  const box = $("setup");
+  box.hidden = !(setup.busy || setup.error || setup.note || missing.length);
+  if (box.hidden) return;
+  const parts = [];
+  if (setup.busy) {
+    const mb = n => Math.round(n / 1e6) + " MB";
+    parts.push(el("p", { textContent: setup.label === "Checking" || !setup.label ? "Checking…" :
+      `Getting ${setup.label}` + (setup.total ? `, ${mb(setup.done)} of ${mb(setup.total)}` : "…") }));
+    const fill = el("i", {});
+    fill.style.width = (setup.total ? 100 * setup.done / setup.total : 0) + "%";
+    parts.push(el("div", { className: "bar" }, fill));
+  } else {
+    if (setup.error) parts.push(el("p", { className: "problem", textContent: setup.error }));
+    if (setup.note) parts.push(el("p", { textContent: setup.note }));
+    if (missing.length) {
+      parts.push(el("p", { textContent: tools.ytdlp ? "Some helpers are missing. Downloads work, but with fewer formats." : "ytwrap needs a few programs before the first download." }));
+      parts.push(el("ul", {}, ...missing.map(item => {
+        const li = el("li", {}, el("strong", { textContent: item.tool }), " " + item.why + ".");
+        if (!item.auto) li.append(" Install it with ", el("code", { textContent: item.hint }), ", then restart ytwrap.");
+        return li;
+      })));
+      if (missing.some(item => item.auto)) {
+        const button = el("button", { className: "go", type: "button", textContent: setup.error ? "Try again" : "Install" });
+        button.onclick = () => send("setup", {});
+        parts.push(button);
+      }
+    }
+  }
+  box.replaceChildren(...parts);
+}
+
+/* cassettes */
+
+const REELS = `<svg viewBox="0 0 120 56" aria-hidden="true">
+  <rect class="glass" x=".5" y=".5" width="119" height="55" rx="3"/>
+  <circle class="wound left" cx="33" cy="28" r="24"/><circle class="wound right" cx="87" cy="28" r="10"/>
+  ${[33, 87].map(x => `<g class="spin"><circle class="hub" cx="${x}" cy="28" r="8.5"/>
+    ${[0, 120, 240].map(a => `<rect class="tooth" x="${x - 1.5}" y="20.5" width="3" height="5" transform="rotate(${a} ${x} 28)"/>`).join("")}</g>`).join("")}
+</svg>`;
+
+function makeTape(id) {
+  const li = el("li", {});
+  li.innerHTML = `<div class="stripe"></div><div class="window">${REELS}</div>
+    <div class="side"><div class="name"></div><div class="under"><span class="status"></span></div></div>
+    <div class="why" hidden></div>`;
+  const part = name => li.querySelector("." + name);
+  const buttons = {};
+  for (const [action, text] of [["show", "Show file"], ["retry", "Try again"], ["stop", "Stop"], ["remove", "Remove"]]) {
+    buttons[action] = el("button", { type: "button", textContent: text, onclick: () => send("act", { id, action }) });
+    part("under").append(buttons[action]);
+  }
+  return { li, part, buttons };
+}
+
+function size(bytes) { return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + " MB/s" : Math.round(bytes / 1e3) + " kB/s"; }
+function clock(s) {
+  s = Math.round(s);
+  const two = n => String(n).padStart(2, "0");
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+}
+
+function status(job) {
+  if (job.state === "waiting") return "Waiting";
+  if (job.state === "stopped") return "Stopped";
+  if (job.state === "failed") return job.files.length ? `Saved ${job.files.length}, then a problem` : "Did not finish";
+  if (job.state === "done") return job.files.length > 1 ? `Saved ${job.files.length} files` : "Saved";
+  let text = job.step;
+  if (job.count > 1 && job.index) text += ` ${job.index} of ${job.count}`;
+  if (job.step === "Downloading") {
+    if (job.percent != null) text += `, ${Math.floor(job.percent)}%`;
+    if (job.speed) text += ` at ${size(job.speed)}`;
+    if (job.eta) text += `, ${clock(job.eta)} left`;
+  }
+  return text;
+}
+
+function drawTape(row, job) {
+  const { li, part, buttons } = row;
+  const sound = !/^(Best|\d+p)$/.test(job.what);
+  li.className = `tape ${job.state} ${sound ? "sound" : ""}`;
+  part("name").textContent = job.title || job.url;
+  part("name").title = job.files.at(-1) || job.url;
+  part("status").textContent = status(job);
+  // Tape length is conserved, so the wound areas (not the radii) trade places
+  const done = job.state === "done" ? 1 : (job.percent || 0) / 100;
+  const radius = share => Math.sqrt(100 + share * (24 * 24 - 100)).toFixed(1);
+  part("left").setAttribute("r", radius(1 - done));
+  part("right").setAttribute("r", radius(done));
+  buttons.show.hidden = !(job.files.length && job.state !== "running");
+  buttons.retry.hidden = !["failed", "stopped"].includes(job.state);
+  buttons.stop.hidden = !["running", "waiting"].includes(job.state);
+  buttons.remove.hidden = ["running", "waiting"].includes(job.state);
+  const why = part("why");
+  why.hidden = !job.error;
+  if (job.error && why.dataset.text !== job.error) {
+    why.dataset.text = job.error;
+    why.replaceChildren(...(job.hint ? [el("p", { textContent: job.hint })] : []), el("p", { className: "err", textContent: job.error }));
+  }
+  if (!job.error) why.dataset.text = "";
+}
+
+function draw(state) {
+  drawSetup(state.setup, state.tools);
+  const seen = new Set();
+  state.jobs.forEach((job, place) => {
+    seen.add(job.id);
+    if (!rows.has(job.id)) rows.set(job.id, makeTape(job.id));
+    const row = rows.get(job.id);
+    drawTape(row, job);
+    if ($("tapes").children[place] !== row.li) $("tapes").insertBefore(row.li, $("tapes").children[place] || null);
+  });
+  for (const [id, row] of rows) if (!seen.has(id)) { row.li.remove(); rows.delete(id); }
+}
+
+/* start */
+
+let lost = false;
+async function poll() {
+  if (ended) return;
+  try {
+    draw(await api("state"));
+    if (lost) { lost = false; complain(null); }
+  } catch (error) { lost = true; complain(error); }
+  setTimeout(poll, 600);
+}
+
+(async () => {
+  try {
+    const { options, downloads, browsers, version } = await api("settings");
+    for (const name of browsers) $("cookies_from").append(el("option", { value: name, textContent: name[0].toUpperCase() + name.slice(1) }));
+    $("folder").value = options.folder || downloads;
+    for (const name of ["quality", "container", "subtitles", "cookies_from"]) $(name).value = options[name];
+    for (const name of ["playlist", "metadata"]) $(name).checked = options[name];
+    if (options.audio) {
+      $("audio").value = options.audio;
+      document.querySelector("input[name=kind][value=audio]").checked = true;
+    }
+    showKind();
+    document.querySelector("h1").title = "Version " + version;
+  } catch {}
+  poll();
+})();
+</script>
+</body>
+</html>
